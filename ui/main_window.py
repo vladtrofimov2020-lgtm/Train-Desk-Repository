@@ -25,6 +25,7 @@ from database.database import Database
 from datetime import datetime
 from PySide6.QtCore import QTimer
 from services.schedule_service import ScheduleService
+from services.route_finder import RouteFinder
 
 
 class MainWindow(QMainWindow):
@@ -42,6 +43,8 @@ class MainWindow(QMainWindow):
         self.db = Database()
 
         self.schedule_service = ScheduleService(self.db)
+        
+        self.route_finder = RouteFinder(self.db)
 
         # Получение списка станций из базы данных
         self.stations = [
@@ -420,18 +423,19 @@ class MainWindow(QMainWindow):
         self.from_station.setCurrentText(destination)
         self.to_station.setCurrentText(departure)
 
-    # Обработка поиска маршрута
+        # Поиск оптимального маршрута
     def search_route(self):
 
         departure = self.from_station.currentText().strip()
         destination = self.to_station.currentText().strip()
 
-        # Проверяем существование станций
+        # Получаем существующие станции
         station_names = {
             name.casefold(): name
             for name in self.stations
         }
 
+        # Проверяем корректность станций
         if (
             departure.casefold() not in station_names
             or destination.casefold() not in station_names
@@ -445,8 +449,12 @@ class MainWindow(QMainWindow):
 
             return
 
+        # Получаем правильное написание названий
+        departure = station_names[departure.casefold()]
+        destination = station_names[destination.casefold()]
+
         # Проверяем совпадение станций
-        if departure.casefold() == destination.casefold():
+        if departure == destination:
 
             QMessageBox.warning(
                 self,
@@ -457,21 +465,178 @@ class MainWindow(QMainWindow):
 
             return
 
-        date = self.date_edit.date().toString("dd.MM.yyyy")
-        time = self.time_edit.time().toString("HH:mm")
-        criterion = self.search_type.currentText()
+        # Получаем выбранную дату
+        selected_date = self.date_edit.date()
 
-        self.result_label.setText(
-            f"Маршрут: {departure} → {destination}\n\n"
-            f"Дата поездки: {date}\n"
-            f"Отправление после: {time}\n"
-            f"Критерий: {criterion}\n\n"
-            "Параметры поиска приняты.\n"
-            "Алгоритм построения маршрута пока не подключён."
+        # Получаем выбранное время
+        selected_time = self.time_edit.time()
+
+        # Объединяем дату и время
+        start_time = datetime(
+            selected_date.year(),
+            selected_date.month(),
+            selected_date.day(),
+            selected_time.hour(),
+            selected_time.minute()
         )
 
+        # Определяем критерий поиска
+        if self.search_type.currentIndex() == 0:
+
+            criterion = "earliest"
+
+        else:
+
+            criterion = "transfers"
+
+        # Выполняем поиск маршрута
+        journey = self.route_finder.find_route(
+            departure,
+            destination,
+            start_time,
+            criterion
+        )
+
+        # Если подходящий маршрут отсутствует
+        if journey is None:
+
+            self.result_label.setText(
+                "Подходящий маршрут не найден.\n\n"
+                "Попробуйте изменить время отправления "
+                "или выбрать другие станции."
+            )
+
+            self.statusBar().showMessage(
+                "Маршрут не найден"
+            )
+
+            return
+
+        # Формируем результаты поиска
+        self.show_journey(journey)
+
         self.statusBar().showMessage(
-            "Параметры поиска успешно получены"
+            "Оптимальный маршрут найден"
+        )
+            # Преобразование минут в часы и минуты
+    def format_duration(self, minutes):
+
+        hours = minutes // 60
+        remaining_minutes = minutes % 60
+
+        if hours == 0:
+
+            return f"{remaining_minutes} мин."
+
+        return f"{hours} ч. {remaining_minutes} мин."
+
+    # Отображение найденного маршрута
+    def show_journey(self, journey):
+
+        lines = []
+
+        lines.append("ОПТИМАЛЬНЫЙ МАРШРУТ")
+        lines.append("=" * 45)
+
+        lines.append(
+            f"Отправление: "
+            f"{journey.departure_time:%H:%M}"
+        )
+
+        lines.append(
+            f"Прибытие: "
+            f"{journey.arrival_time:%H:%M}"
+        )
+
+        lines.append(
+            f"Общее время поездки: "
+            f"{self.format_duration(journey.duration_minutes)}"
+        )
+
+        lines.append(
+            f"Количество пересадок: "
+            f"{journey.transfer_count}"
+        )
+
+        lines.append("=" * 45)
+
+        # Перебираем этапы маршрута
+        for leg in journey.legs:
+
+            lines.append("")
+
+            # Поездка на поезде
+            if leg.leg_type == "train":
+
+                lines.append(
+                    f"🚆 Поезд №{leg.train_number}"
+                    f" — {leg.train_type}"
+                )
+
+                lines.append(
+                    f"{leg.from_station}"
+                )
+
+                lines.append(
+                    f"Отправление: "
+                    f"{leg.departure_time:%H:%M}"
+                )
+
+                lines.append(
+                    f"↓"
+                )
+
+                lines.append(
+                    f"{leg.to_station}"
+                )
+
+                lines.append(
+                    f"Прибытие: "
+                    f"{leg.arrival_time:%H:%M}"
+                )
+
+                lines.append(
+                    f"В пути: "
+                    f"{self.format_duration(leg.duration_minutes)}"
+                )
+
+            # Переезд между вокзалами
+            elif leg.leg_type == "transfer":
+
+                lines.append(
+                    "🚇 Переезд между вокзалами"
+                )
+
+                lines.append(
+                    f"{leg.from_station} → "
+                    f"{leg.to_station}"
+                )
+
+                lines.append(
+                    f"Время переезда: "
+                    f"{self.format_duration(leg.duration_minutes)}"
+                )
+
+            # Ожидание следующего поезда
+            elif leg.leg_type == "waiting":
+
+                lines.append(
+                    "🕒 Ожидание следующего поезда"
+                )
+
+                lines.append(
+                    f"Станция: {leg.from_station}"
+                )
+
+                lines.append(
+                    f"Время ожидания: "
+                    f"{self.format_duration(leg.duration_minutes)}"
+                )
+
+            lines.append("-" * 45)
+
+        self.result_label.setText(
+            "\n".join(lines)
         )
             # Показ и скрытие отправившихся поездов
     def toggle_past_trains(self, checked):
