@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from services.admin_service import AdminService
+from ui.timetable_admin_page import TimetableAdminPage
 
 
 class AdminPage(QWidget):
@@ -131,6 +132,24 @@ class AdminPage(QWidget):
                 ["ID", "Номер", "Тип поезда"]
             ),
             "Поезда"
+        )
+
+        # Редактор маршрутов и расписания
+        self.timetable_page = TimetableAdminPage(
+            self.service.db
+        )
+
+        self.timetable_page.data_changed.connect(
+            self.refresh_all
+        )
+
+        self.timetable_page.data_changed.connect(
+            self.data_changed.emit
+        )
+
+        self.tabs.addTab(
+            self.timetable_page,
+            "Расписание и маршруты"
         )
 
         layout.addWidget(self.tabs)
