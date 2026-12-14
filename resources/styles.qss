@@ -137,3 +137,111 @@ QTimeEdit::down-button {
     subcontrol-position: bottom right;
     width: 22px;
 }
+/* =================================== */
+/* Оформление результатов поиска       */
+/* =================================== */
+
+QFrame#journeyContainer {
+    background-color: transparent;
+    border: none;
+}
+
+/* Общая карточка маршрута */
+
+QFrame#journeySummary {
+    background-color: #1D4ED8;
+    border: none;
+    border-radius: 14px;
+}
+
+QLabel#journeySummaryTitle {
+    color: #DBEAFE;
+    font-size: 19px;
+    font-weight: bold;
+}
+
+QLabel#journeySummaryTime {
+    color: white;
+    font-size: 34px;
+    font-weight: bold;
+}
+
+QLabel#journeySummaryArrow {
+    color: #93C5FD;
+    font-size: 19px;
+}
+
+QLabel#journeySummaryText {
+    color: white;
+    font-size: 15px;
+}
+
+/* Карточка поезда */
+
+QFrame#trainCard {
+    background-color: white;
+    border: 1px solid #DCE3ED;
+    border-radius: 12px;
+}
+
+QLabel#trainCardTitle {
+    color: #2563EB;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+QLabel#trainTime {
+    color: #172033;
+    font-size: 24px;
+    font-weight: bold;
+    min-width: 75px;
+}
+
+QLabel#trainStation {
+    color: #172033;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+QLabel#trainDuration {
+    color: #64748B;
+    font-size: 14px;
+}
+
+/* Карточка пересадки */
+
+QFrame#transferCard {
+    background-color: #FFF7ED;
+    border: 1px solid #FED7AA;
+    border-radius: 12px;
+}
+
+QLabel#transferTitle {
+    color: #C2410C;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+QLabel#transferDetails {
+    color: #9A3412;
+    font-weight: bold;
+}
+
+/* Карточка ожидания */
+
+QFrame#waitingCard {
+    background-color: #F1F5F9;
+    border: 1px dashed #94A3B8;
+    border-radius: 12px;
+}
+
+QLabel#waitingTitle {
+    color: #475569;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+QLabel#waitingDetails {
+    color: #475569;
+    font-weight: bold;
+}

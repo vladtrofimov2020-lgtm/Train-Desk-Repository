@@ -26,6 +26,7 @@ from datetime import datetime
 from PySide6.QtCore import QTimer
 from services.schedule_service import ScheduleService
 from services.route_finder import RouteFinder
+from ui.journey_card import JourneyCard
 
 
 class MainWindow(QMainWindow):
@@ -228,6 +229,22 @@ class MainWindow(QMainWindow):
         self.result_label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.result_label.setMinimumHeight(100)
         layout.addWidget(self.result_label)
+                # Контейнер для карточек маршрута
+        self.journey_container = QWidget()
+
+        self.journey_layout = QVBoxLayout(
+            self.journey_container
+        )
+
+        self.journey_layout.setContentsMargins(
+            0, 0, 0, 0
+        )
+
+        self.journey_layout.setSpacing(12)
+
+        layout.addWidget(self.journey_container)
+
+        self.journey_container.hide()
         layout.addStretch()
 
         return scroll
@@ -426,6 +443,8 @@ class MainWindow(QMainWindow):
         # Поиск оптимального маршрута
     def search_route(self):
 
+        self.clear_journey()
+
         departure = self.from_station.currentText().strip()
         destination = self.to_station.currentText().strip()
 
@@ -529,115 +548,36 @@ class MainWindow(QMainWindow):
             return f"{remaining_minutes} мин."
 
         return f"{hours} ч. {remaining_minutes} мин."
+    
+        # Очистка предыдущего маршрута
+    def clear_journey(self):
 
-    # Отображение найденного маршрута
+        while self.journey_layout.count():
+
+            item = self.journey_layout.takeAt(0)
+
+            widget = item.widget()
+
+            if widget is not None:
+
+                widget.deleteLater()
+
+        self.journey_container.hide()
+        self.result_label.show()
+
+        # Графическое отображение маршрута
     def show_journey(self, journey):
 
-        lines = []
+        self.clear_journey()
 
-        lines.append("ОПТИМАЛЬНЫЙ МАРШРУТ")
-        lines.append("=" * 45)
+        self.result_label.hide()
 
-        lines.append(
-            f"Отправление: "
-            f"{journey.departure_time:%H:%M}"
-        )
+        card = JourneyCard(journey)
 
-        lines.append(
-            f"Прибытие: "
-            f"{journey.arrival_time:%H:%M}"
-        )
+        self.journey_layout.addWidget(card)
 
-        lines.append(
-            f"Общее время поездки: "
-            f"{self.format_duration(journey.duration_minutes)}"
-        )
+        self.journey_container.show()
 
-        lines.append(
-            f"Количество пересадок: "
-            f"{journey.transfer_count}"
-        )
-
-        lines.append("=" * 45)
-
-        # Перебираем этапы маршрута
-        for leg in journey.legs:
-
-            lines.append("")
-
-            # Поездка на поезде
-            if leg.leg_type == "train":
-
-                lines.append(
-                    f"🚆 Поезд №{leg.train_number}"
-                    f" — {leg.train_type}"
-                )
-
-                lines.append(
-                    f"{leg.from_station}"
-                )
-
-                lines.append(
-                    f"Отправление: "
-                    f"{leg.departure_time:%H:%M}"
-                )
-
-                lines.append(
-                    f"↓"
-                )
-
-                lines.append(
-                    f"{leg.to_station}"
-                )
-
-                lines.append(
-                    f"Прибытие: "
-                    f"{leg.arrival_time:%H:%M}"
-                )
-
-                lines.append(
-                    f"В пути: "
-                    f"{self.format_duration(leg.duration_minutes)}"
-                )
-
-            # Переезд между вокзалами
-            elif leg.leg_type == "transfer":
-
-                lines.append(
-                    "🚇 Переезд между вокзалами"
-                )
-
-                lines.append(
-                    f"{leg.from_station} → "
-                    f"{leg.to_station}"
-                )
-
-                lines.append(
-                    f"Время переезда: "
-                    f"{self.format_duration(leg.duration_minutes)}"
-                )
-
-            # Ожидание следующего поезда
-            elif leg.leg_type == "waiting":
-
-                lines.append(
-                    "🕒 Ожидание следующего поезда"
-                )
-
-                lines.append(
-                    f"Станция: {leg.from_station}"
-                )
-
-                lines.append(
-                    f"Время ожидания: "
-                    f"{self.format_duration(leg.duration_minutes)}"
-                )
-
-            lines.append("-" * 45)
-
-        self.result_label.setText(
-            "\n".join(lines)
-        )
             # Показ и скрытие отправившихся поездов
     def toggle_past_trains(self, checked):
 
