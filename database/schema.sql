@@ -109,3 +109,64 @@ ON trip_stops(departure_time);
 
 CREATE INDEX IF NOT EXISTS idx_trips_date
 ON trips(trip_date);
+
+-- ==========================================
+-- Избранные маршруты
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS favorites (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    from_station_id INTEGER NOT NULL,
+
+    to_station_id INTEGER NOT NULL,
+
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (from_station_id)
+        REFERENCES stations(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (to_station_id)
+        REFERENCES stations(id)
+        ON DELETE CASCADE,
+
+    UNIQUE (from_station_id, to_station_id),
+
+    CHECK (from_station_id != to_station_id)
+);
+
+
+-- ==========================================
+-- История поиска
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS search_history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+    from_station_id INTEGER NOT NULL,
+
+    to_station_id INTEGER NOT NULL,
+
+    search_date TEXT NOT NULL,
+
+    search_time TEXT NOT NULL,
+
+    criterion TEXT NOT NULL,
+
+    result_count INTEGER NOT NULL DEFAULT 0,
+
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (from_station_id)
+        REFERENCES stations(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (to_station_id)
+        REFERENCES stations(id)
+        ON DELETE CASCADE
+);
+
+
+CREATE INDEX IF NOT EXISTS idx_history_created
+ON search_history(created_at);

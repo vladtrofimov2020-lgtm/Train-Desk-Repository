@@ -363,3 +363,54 @@ QTabWidget#adminTabs QTabBar::tab:selected {
     color: white;
     font-weight: bold;
 }
+
+/* =================================== */
+/* Избранное и история поиска          */
+/* =================================== */
+
+QLabel#savedRoutesTitle {
+    font-size: 26px;
+    font-weight: bold;
+    color: #172033;
+}
+
+QLabel#savedRoutesDescription {
+    font-size: 14px;
+    color: #64748B;
+}
+
+/* Кнопка добавления в избранное */
+
+QPushButton#favoriteButton {
+    background-color: #FFFBEB;
+    color: #92400E;
+    border: 1px solid #FCD34D;
+    border-radius: 9px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+QPushButton#favoriteButton:hover {
+    background-color: #FEF3C7;
+    border: 1px solid #F59E0B;
+}
+
+QPushButton#favoriteButton:pressed {
+    background-color: #FDE68A;
+}
+
+/* Кнопка открытия маршрута */
+
+QPushButton#savedOpenButton {
+    background-color: #2563EB;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-weight: bold;
+}
+
+QPushButton#savedOpenButton:hover {
+    background-color: #1D4ED8;
+}

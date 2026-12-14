@@ -29,6 +29,10 @@ from services.route_finder import RouteFinder
 from ui.journey_card import JourneyCard
 from services.alternative_routes import AlternativeRoutes
 from ui.admin_page import AdminPage
+from services.user_service import UserService
+from ui.saved_routes_page import SavedRoutesPage
+
+from PySide6.QtCore import QDate, QTime
 
 
 class MainWindow(QMainWindow):
@@ -50,6 +54,8 @@ class MainWindow(QMainWindow):
         self.route_finder = RouteFinder(self.db)
 
         self.alternative_finder = AlternativeRoutes(self.db)
+
+        self.user_service = UserService(self.db)
 
         # Получение списка станций из базы данных
         self.stations = [
@@ -88,6 +94,34 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(
             self.create_schedule_page(),
             "Расписание"
+        )
+
+        self.favorites_page = SavedRoutesPage(
+            self.user_service,
+            mode="favorites"
+        )
+
+        self.history_page = SavedRoutesPage(
+            self.user_service,
+            mode="history"
+        )
+
+        self.favorites_page.route_requested.connect(
+            self.restore_saved_route
+        )
+
+        self.history_page.route_requested.connect(
+            self.restore_saved_route
+        )
+
+        self.tabs.addTab(
+            self.favorites_page,
+            "★ Избранное"
+        )
+
+        self.tabs.addTab(
+            self.history_page,
+            "История"
         )
 
         self.tabs.addTab(
@@ -220,6 +254,22 @@ class MainWindow(QMainWindow):
         search_button.setMinimumHeight(44)
         search_button.clicked.connect(self.search_route)
         card_layout.addWidget(search_button)
+
+        self.favorite_button = QPushButton(
+            "☆ Добавить направление в избранное"
+        )
+
+        self.favorite_button.setObjectName(
+            "favoriteButton"
+        )
+
+        self.favorite_button.clicked.connect(
+            self.add_current_favorite
+        )
+
+        layout.addWidget(
+            self.favorite_button
+        )
 
         layout.addWidget(search_card)
 
@@ -500,6 +550,16 @@ class MainWindow(QMainWindow):
             limit=5,
             criterion=criterion
         )
+                # Сохраняем запрос в историю
+        self.user_service.save_search(
+            departure,
+            destination,
+            start_time,
+            criterion,
+            len(journeys)
+        )
+
+        self.history_page.refresh()
 
         if not journeys:
 
@@ -670,5 +730,123 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(
             "Справочники успешно обновлены"
         )
+    # Добавление направления в избранное
+    def add_current_favorite(self):
 
+        departure = self.from_station.currentText().strip()
+
+        destination = self.to_station.currentText().strip()
+
+        try:
+
+            added = self.user_service.add_favorite(
+                departure,
+                destination
+            )
+
+            self.favorites_page.refresh()
+
+            if added:
+
+                QMessageBox.information(
+                    self,
+                    "Избранное",
+                    "Направление добавлено в избранное."
+                )
+
+            else:
+
+                QMessageBox.information(
+                    self,
+                    "Избранное",
+                    "Это направление уже сохранено."
+                )
+
+        except ValueError as error:
+
+            QMessageBox.warning(
+                self,
+                "Ошибка",
+                str(error)
+            )
+
+    # Восстановление сохранённого маршрута
+    def restore_saved_route(
+        self,
+        departure,
+        destination,
+        saved_date,
+        saved_time,
+        criterion
+    ):
+
+        self.from_station.setCurrentText(
+            departure
+        )
+
+        self.to_station.setCurrentText(
+            destination
+        )
+
+        if saved_date:
+
+            selected_date = QDate.fromString(
+                saved_date,
+                "yyyy-MM-dd"
+            )
+
+            if (
+                selected_date.isValid()
+                and selected_date >= QDate.currentDate()
+            ):
+
+                self.date_edit.setDate(
+                    selected_date
+                )
+
+            else:
+
+                self.date_edit.setDate(
+                    QDate.currentDate()
+                )
+
+        else:
+
+            self.date_edit.setDate(
+                QDate.currentDate()
+            )
+
+        if saved_time:
+
+            selected_time = QTime.fromString(
+                saved_time,
+                "HH:mm"
+            )
+
+            if selected_time.isValid():
+
+                self.time_edit.setTime(
+                    selected_time
+                )
+
+        else:
+
+            self.time_edit.setTime(
+                QTime.currentTime()
+            )
+
+        criteria = {
+            "earliest": 0,
+            "transfers": 1,
+            "duration": 2,
+            "comfort": 3
+        }
+
+        self.search_type.setCurrentIndex(
+            criteria.get(criterion, 0)
+        )
+
+        self.tabs.setCurrentIndex(0)
+
+        self.search_route()
     
