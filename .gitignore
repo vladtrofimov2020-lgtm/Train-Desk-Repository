@@ -24,3 +24,23 @@ __pycache__/
 build/
 dist/
 *.spec
+
+# Конфиденциальные настройки
+.env
+.env.*
+!.env.example
+config_local.py
+
+# Виртуальные окружения
+.venv/
+.venv-1/
+
+# База данных
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Временные файлы Python
+__pycache__/
+*.pyc
