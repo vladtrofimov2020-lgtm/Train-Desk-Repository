@@ -273,3 +273,93 @@ QTabWidget#alternativeTabs QTabBar::tab:hover:!selected {
     background-color: #DBEAFE;
     color: #1D4ED8;
 }
+/* =================================== */
+/* Панель администратора               */
+/* =================================== */
+
+QLabel#adminTitle {
+    font-size: 26px;
+    font-weight: bold;
+    color: #172033;
+}
+
+QLabel#adminDescription {
+    font-size: 14px;
+    color: #64748B;
+}
+
+/* Карточки статистики */
+
+QFrame#adminStatCard {
+    background-color: #FFFFFF;
+    border: 1px solid #DCE3ED;
+    border-radius: 12px;
+    padding: 12px;
+    min-height: 85px;
+}
+
+QLabel#adminStatTitle {
+    color: #64748B;
+    font-size: 14px;
+    background-color: transparent;
+}
+
+QLabel#adminStatValue {
+    color: #2563EB;
+    font-size: 30px;
+    font-weight: bold;
+    background-color: transparent;
+}
+
+/* Кнопка добавления */
+
+QPushButton#adminAddButton {
+    background-color: #16A34A;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-weight: bold;
+}
+
+QPushButton#adminAddButton:hover {
+    background-color: #15803D;
+}
+
+/* Кнопка удаления */
+
+QPushButton#adminDeleteButton {
+    background-color: #DC2626;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-weight: bold;
+}
+
+QPushButton#adminDeleteButton:hover {
+    background-color: #B91C1C;
+}
+
+/* Вкладки */
+
+QTabWidget#adminTabs::pane {
+    border: 1px solid #DCE3ED;
+    border-radius: 8px;
+    background-color: #FFFFFF;
+}
+
+QTabWidget#adminTabs QTabBar::tab {
+    background-color: #E2E8F0;
+    color: #475569;
+    padding: 12px 24px;
+    margin-right: 4px;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+}
+
+QTabWidget#adminTabs QTabBar::tab:selected {
+    background-color: #2563EB;
+    color: white;
+    font-weight: bold;
+}

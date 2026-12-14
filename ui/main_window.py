@@ -28,6 +28,7 @@ from services.schedule_service import ScheduleService
 from services.route_finder import RouteFinder
 from ui.journey_card import JourneyCard
 from services.alternative_routes import AlternativeRoutes
+from ui.admin_page import AdminPage
 
 
 class MainWindow(QMainWindow):
@@ -417,24 +418,13 @@ class MainWindow(QMainWindow):
     # Страница администратора
     def create_admin_page(self):
 
-        page = QWidget()
-        layout = QVBoxLayout(page)
+        self.admin_page = AdminPage(self.db)
 
-        heading = QLabel("Управление расписанием")
-        heading.setObjectName("heading")
-
-        layout.addWidget(heading)
-
-        layout.addWidget(
-            QLabel(
-                "Административный модуль будет подключён "
-                "после создания базы данных."
-            )
+        self.admin_page.data_changed.connect(
+            self.refresh_station_lists
         )
 
-        layout.addStretch()
-
-        return page
+        return self.admin_page
 
     # Обмен станций местами
     def swap_stations(self):
@@ -630,5 +620,55 @@ class MainWindow(QMainWindow):
             self.past_button.setText(
                 f"Показать отправившиеся поезда ({count})"
             )
+
+    def refresh_station_lists(self):
+
+        self.stations = [
+            station["name"]
+            for station in self.db.get_stations()
+        ]
+
+        station_boxes = [
+            self.from_station,
+            self.to_station,
+            self.schedule_station
+        ]
+
+        for box in station_boxes:
+
+            previous_text = box.currentText()
+
+            box.blockSignals(True)
+
+            box.clear()
+
+            box.addItems(self.stations)
+
+            index = box.findText(previous_text)
+
+            if index >= 0:
+
+                box.setCurrentIndex(index)
+
+            if box.completer() is not None:
+
+                box.completer().setModel(
+                    box.model()
+                )
+
+            box.blockSignals(False)
+
+        self.clear_journey()
+
+        self.result_label.setText(
+            "Данные обновлены. "
+            "Выполните новый поиск маршрута."
+        )
+
+        self.load_schedule()
+
+        self.statusBar().showMessage(
+            "Справочники успешно обновлены"
+        )
 
     
