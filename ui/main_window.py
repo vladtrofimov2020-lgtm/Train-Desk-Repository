@@ -27,6 +27,7 @@ from PySide6.QtCore import QTimer
 from services.schedule_service import ScheduleService
 from services.route_finder import RouteFinder
 from ui.journey_card import JourneyCard
+from services.alternative_routes import AlternativeRoutes
 
 
 class MainWindow(QMainWindow):
@@ -46,6 +47,8 @@ class MainWindow(QMainWindow):
         self.schedule_service = ScheduleService(self.db)
         
         self.route_finder = RouteFinder(self.db)
+
+        self.alternative_finder = AlternativeRoutes(self.db)
 
         # Получение списка станций из базы данных
         self.stations = [
@@ -204,7 +207,9 @@ class MainWindow(QMainWindow):
         self.search_type = QComboBox()
         self.search_type.addItems([
             "Самое раннее прибытие",
-            "Минимум пересадок"
+            "Минимум пересадок",
+            "Минимальное время в пути",
+            "Комфортная пересадка"
         ])
         self.search_type.setMinimumHeight(44)
         grid.addWidget(self.search_type, 7, 0, 1, 3)
@@ -440,7 +445,7 @@ class MainWindow(QMainWindow):
         self.from_station.setCurrentText(destination)
         self.to_station.setCurrentText(departure)
 
-        # Поиск оптимального маршрута
+     # Поиск альтернативных маршрутов
     def search_route(self):
 
         self.clear_journey()
@@ -448,49 +453,37 @@ class MainWindow(QMainWindow):
         departure = self.from_station.currentText().strip()
         destination = self.to_station.currentText().strip()
 
-        # Получаем существующие станции
         station_names = {
             name.casefold(): name
             for name in self.stations
         }
 
-        # Проверяем корректность станций
         if (
             departure.casefold() not in station_names
             or destination.casefold() not in station_names
         ):
 
-            QMessageBox.warning(
-                self,
-                "Ошибка",
+            self.result_label.setText(
                 "Выберите существующие станции из списка."
             )
 
             return
 
-        # Получаем правильное написание названий
         departure = station_names[departure.casefold()]
         destination = station_names[destination.casefold()]
 
-        # Проверяем совпадение станций
         if departure == destination:
 
-            QMessageBox.warning(
-                self,
-                "Ошибка",
+            self.result_label.setText(
                 "Станции отправления и прибытия "
                 "не должны совпадать."
             )
 
             return
 
-        # Получаем выбранную дату
         selected_date = self.date_edit.date()
-
-        # Получаем выбранное время
         selected_time = self.time_edit.time()
 
-        # Объединяем дату и время
         start_time = datetime(
             selected_date.year(),
             selected_date.month(),
@@ -499,44 +492,45 @@ class MainWindow(QMainWindow):
             selected_time.minute()
         )
 
-        # Определяем критерий поиска
-        if self.search_type.currentIndex() == 0:
+        criteria = [
+            "earliest",
+            "transfers",
+            "duration",
+            "comfort"
+        ]
 
-            criterion = "earliest"
+        criterion = criteria[
+            self.search_type.currentIndex()
+        ]
 
-        else:
-
-            criterion = "transfers"
-
-        # Выполняем поиск маршрута
-        journey = self.route_finder.find_route(
+        journeys = self.alternative_finder.find_routes(
             departure,
             destination,
             start_time,
-            criterion
+            limit=5,
+            criterion=criterion
         )
 
-        # Если подходящий маршрут отсутствует
-        if journey is None:
+        if not journeys:
 
             self.result_label.setText(
-                "Подходящий маршрут не найден.\n\n"
+                "Подходящие маршруты не найдены.\n\n"
                 "Попробуйте изменить время отправления "
                 "или выбрать другие станции."
             )
 
             self.statusBar().showMessage(
-                "Маршрут не найден"
+                "Маршруты не найдены"
             )
 
             return
 
-        # Формируем результаты поиска
-        self.show_journey(journey)
+        self.show_alternative_routes(journeys)
 
         self.statusBar().showMessage(
-            "Оптимальный маршрут найден"
+            f"Найдено маршрутов: {len(journeys)}"
         )
+
             # Преобразование минут в часы и минуты
     def format_duration(self, minutes):
 
@@ -565,6 +559,46 @@ class MainWindow(QMainWindow):
         self.journey_container.hide()
         self.result_label.show()
 
+            # Отображение альтернативных маршрутов
+    def show_alternative_routes(self, journeys):
+
+        self.clear_journey()
+
+        self.result_label.hide()
+
+        route_tabs = QTabWidget()
+
+        route_tabs.setObjectName("alternativeTabs")
+
+        for index, journey in enumerate(
+            journeys,
+            start=1
+        ):
+
+            card = JourneyCard(journey)
+
+            tab_name = (
+                f"Вариант {index} | "
+                f"{journey.arrival_time:%H:%M}"
+            )
+
+            if index == 1:
+
+                tab_name = (
+                    f"Лучший | "
+                    f"{journey.arrival_time:%H:%M}"
+                )
+
+            route_tabs.addTab(
+                card,
+                tab_name
+            )
+
+        self.journey_layout.addWidget(route_tabs)
+
+        self.journey_container.show()
+
+        
         # Графическое отображение маршрута
     def show_journey(self, journey):
 

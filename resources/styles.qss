@@ -245,3 +245,31 @@ QLabel#waitingDetails {
     color: #475569;
     font-weight: bold;
 }
+/* Альтернативные маршруты */
+
+QTabWidget#alternativeTabs::pane {
+    border: none;
+    background-color: #F1F5F9;
+    top: -1px;
+}
+
+QTabWidget#alternativeTabs QTabBar::tab {
+    background-color: white;
+    color: #475569;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    padding: 12px 18px;
+    margin-right: 6px;
+    font-weight: bold;
+}
+
+QTabWidget#alternativeTabs QTabBar::tab:selected {
+    background-color: #2563EB;
+    color: white;
+    border: 1px solid #2563EB;
+}
+
+QTabWidget#alternativeTabs QTabBar::tab:hover:!selected {
+    background-color: #DBEAFE;
+    color: #1D4ED8;
+}

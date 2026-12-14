@@ -88,7 +88,7 @@ class JourneyCard(QFrame):
         layout.setSpacing(10)
 
         title = self.create_label(
-            "Оптимальный маршрут",
+            "Ваш маршрут",
             "journeySummaryTitle"
         )
 
